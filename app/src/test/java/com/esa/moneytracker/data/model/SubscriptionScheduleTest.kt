@@ -175,13 +175,12 @@ class SubscriptionScheduleTest {
         val today = LocalDate.of(2026, 9, 13)
         val now = at("2026-09-13", "20:30")
 
-        // The example from the brief: YouTube on the 2nd at 100k, Claude on the
-        // 4th at 400k. Different days, one figure — half a million a month.
+        // Different billing days add up to half a million a month.
         val youtube = monthly(day = 2, amount = 100_000L, chargedThrough = now)
-        val claude = monthly(day = 4, amount = 400_000L, chargedThrough = now)
-            .copy(id = "sub-claude", name = "Claude AI")
+        val internet = monthly(day = 4, amount = 400_000L, chargedThrough = now)
+            .copy(id = "sub-internet", name = "Internet rumah")
 
-        val totals = subscriptionTotalsOf(listOf(youtube, claude), today, now, zone)
+        val totals = subscriptionTotalsOf(listOf(youtube, internet), today, now, zone)
 
         assertEquals(500_000L, totals.perMonth)
         assertEquals(6_000_000L, totals.perYear)

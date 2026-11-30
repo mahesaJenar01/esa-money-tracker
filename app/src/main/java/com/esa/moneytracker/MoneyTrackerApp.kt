@@ -4,6 +4,9 @@ import android.app.Application
 import com.esa.moneytracker.data.attachment.AttachmentStore
 import com.esa.moneytracker.data.local.MoneyDatabase
 import com.esa.moneytracker.data.repository.TransactionRepository
+import com.esa.moneytracker.notifications.DailyReminder
+import com.esa.moneytracker.notifications.MoneyNotifications
+import com.esa.moneytracker.notifications.NotificationTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,6 +19,9 @@ import kotlinx.coroutines.launch
 class MoneyTrackerApp : Application() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    val notificationTracker by lazy { NotificationTracker(this) }
+    val dailyReminder by lazy { DailyReminder(this) }
 
     val repository: TransactionRepository by lazy {
         val database = MoneyDatabase.get(this)
@@ -35,6 +41,7 @@ class MoneyTrackerApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        MoneyNotifications.createChannels(this)
         scope.launch {
             // Emptying the bin is the app's own housekeeping, so it happens on
             // launch rather than waiting for the bin screen to be opened.

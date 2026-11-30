@@ -18,6 +18,7 @@ import com.esa.moneytracker.data.model.TransactionType
 import com.esa.moneytracker.data.model.parseTags
 import com.esa.moneytracker.data.model.normalizeTags
 import com.esa.moneytracker.data.repository.TransactionRepository
+import com.esa.moneytracker.notifications.TransactionAlert
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -35,9 +37,19 @@ private const val MAX_AMOUNT_DIGITS = 12
 class EntryViewModel(
     private val repository: TransactionRepository,
     private val zone: ZoneId = ZoneId.systemDefault(),
+    alert: TransactionAlert? = null,
 ) : ViewModel() {
 
-    private val form = MutableStateFlow(EntryUiState(nowStamp = LocalDateTime.now(zone)))
+    private val initialType = alert?.typeId?.let(TransactionType::fromId)
+    private val alertRecordId = alert?.recordId()
+    private val form = MutableStateFlow(EntryUiState(
+        nowStamp = LocalDateTime.now(zone),
+        step = if (initialType == null) EntryStep.TYPE else EntryStep.CATEGORY,
+        type = initialType,
+        bankId = alert?.bankId,
+        amountDigits = alert?.amount?.toString()?.takeIf { it.length <= MAX_AMOUNT_DIGITS }.orEmpty(),
+        occurredAt = alert?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it.postedAt), zone) },
+    ))
 
     val state: StateFlow<EntryUiState> =
         combine(
@@ -58,7 +70,7 @@ class EntryViewModel(
                 // One bank means there is nothing to decide, so it is chosen for
                 // the user rather than asked about.
                 bankId = current.bankId?.takeIf { id -> open.any { it.id == id } }
-                    ?: open.firstOrNull()?.id,
+                    ?: if (alert == null) open.firstOrNull()?.id else null,
             )
         }.stateIn(
             scope = viewModelScope,
@@ -205,6 +217,7 @@ class EntryViewModel(
                     // note say "this happened as I wrote it" instead of carrying a
                     // backdating mark it did not earn.
                     occurredAt = current.occurredAt?.atZone(zone)?.toInstant(),
+                    recordId = alertRecordId,
                 )
                 // Only now do the staged pictures get a note to belong to. Written
                 // after the note itself, so a lampiran can never point at a record
@@ -223,6 +236,13 @@ class EntryViewModel(
                 val app =
                     this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as MoneyTrackerApp
                 EntryViewModel(app.repository)
+            }
+        }
+
+        fun forAlert(alert: TransactionAlert): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as MoneyTrackerApp
+                EntryViewModel(app.repository, alert = alert)
             }
         }
     }

@@ -274,6 +274,8 @@ class TransactionRepository(
 
     suspend fun findBank(id: String): Bank? = bankDao.findById(id)?.toDomain()
 
+    suspend fun hasRecord(id: String): Boolean = dao.findById(id) != null
+
     suspend fun add(
         type: TransactionType,
         pocket: Pocket,
@@ -286,9 +288,15 @@ class TransactionRepository(
         /** Set only by the subscription runner; a typed note never carries one. */
         subscriptionId: String? = null,
         tags: List<String> = emptyList(),
+        /** A checklist entry can be retried safely if the app closes after saving. */
+        recordId: String? = null,
     ): Transaction = database.withTransaction {
         require(amount > 0 && description.isNotBlank()) { "Isi nominal dan keterangan." }
-        val resolved = categoriesOnce().firstOrNull { it.id == category.id }
+        val categories = categoriesOnce()
+        recordId?.let { id ->
+            dao.findById(id)?.let { return@withTransaction it.toDomain(categories) }
+        }
+        val resolved = categories.firstOrNull { it.id == category.id }
         require(resolved != null && resolved.type == type && !resolved.archived) { "Pilih kategori aktif sesuai jenis transaksi." }
         requireActiveBank(pocket, bankId)
         // One Instant for both stamps when the time was not chosen, so
@@ -296,7 +304,7 @@ class TransactionRepository(
         // about how long the form took to submit.
         val now = Instant.now()
         val transaction = Transaction(
-            id = UUID.randomUUID().toString(),
+            id = recordId ?: UUID.randomUUID().toString(),
             type = type,
             pocket = pocket,
             category = resolved,

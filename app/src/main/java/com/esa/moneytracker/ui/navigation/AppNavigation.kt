@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -15,6 +19,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.esa.moneytracker.MoneyTrackerApp
+import com.esa.moneytracker.notifications.ReminderDestination
+import com.esa.moneytracker.notifications.TransactionAlert
 import com.esa.moneytracker.ui.backup.BackupScreen
 import com.esa.moneytracker.ui.backup.BackupViewModel
 import com.esa.moneytracker.ui.banks.BanksScreen
@@ -29,6 +36,8 @@ import com.esa.moneytracker.ui.entry.EntryScreen
 import com.esa.moneytracker.ui.entry.EntryViewModel
 import com.esa.moneytracker.ui.home.HomeScreen
 import com.esa.moneytracker.ui.home.HomeViewModel
+import com.esa.moneytracker.ui.notifications.NotificationChecklistScreen
+import com.esa.moneytracker.ui.notifications.NotificationSettingsScreen
 import com.esa.moneytracker.ui.records.RecordsScreen
 import com.esa.moneytracker.ui.records.RecordsViewModel
 import com.esa.moneytracker.ui.setup.SetupGate
@@ -56,6 +65,11 @@ object Routes {
     const val RETURN_NEW = "return-new/{$RETURN_ARG}"
     fun returnNew(id: String): String = "return-new/$id"
     const val ENTRY = "entry"
+    const val NOTIFICATION_CHECKLIST = "notification-checklist"
+    const val NOTIFICATION_SETTINGS = "notification-settings"
+    const val ALERT_ARG = "alertId"
+    const val ALERT_ENTRY = "alert-entry/{$ALERT_ARG}"
+    fun alertEntry(id: String): String = "alert-entry/$id"
 
     /** The full week-by-week history. */
     const val RECORDS = "records"
@@ -124,6 +138,8 @@ object Routes {
 fun AppNavigation(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
+    reminderDestination: ReminderDestination? = null,
+    onReminderOpened: () -> Unit = {},
 ) {
     val setupViewModel: SetupViewModel = viewModel(factory = SetupViewModel.Factory)
     val setupState by setupViewModel.state.collectAsStateWithLifecycle()
@@ -143,7 +159,18 @@ fun AppNavigation(
             modifier = modifier,
         )
 
-        SetupGate.READY -> MainNavHost(modifier = modifier, navController = navController)
+        SetupGate.READY -> {
+            MainNavHost(modifier = modifier, navController = navController)
+            LaunchedEffect(reminderDestination) {
+                val route = when (reminderDestination) {
+                    ReminderDestination.CHECKLIST -> Routes.NOTIFICATION_CHECKLIST
+                    ReminderDestination.ENTRY -> Routes.ENTRY
+                    null -> return@LaunchedEffect
+                }
+                navController.navigate(route) { launchSingleTop = true }
+                onReminderOpened()
+            }
+        }
     }
 }
 
@@ -152,6 +179,7 @@ private fun MainNavHost(
     modifier: Modifier,
     navController: NavHostController,
 ) {
+    val app = LocalContext.current.applicationContext as MoneyTrackerApp
     NavHost(
         navController = navController,
         startDestination = Routes.HOME,
@@ -160,6 +188,8 @@ private fun MainNavHost(
         composable(Routes.HOME) {
             val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val pendingAlerts by remember(app) { app.notificationTracker.dao.observePendingCount() }
+                .collectAsStateWithLifecycle(initialValue = 0)
 
             HomeScreen(
                 state = state,
@@ -179,7 +209,22 @@ private fun MainNavHost(
                 onOpenBanks = { navController.navigate(Routes.BANKS) },
                 onOpenData = { navController.navigate(Routes.BACKUP) },
                 onOpenSubscriptions = { navController.navigate(Routes.SUBSCRIPTIONS) },
+                pendingAlerts = pendingAlerts,
+                onOpenChecklist = { navController.navigate(Routes.NOTIFICATION_CHECKLIST) },
             )
+        }
+
+        composable(Routes.NOTIFICATION_CHECKLIST) {
+            NotificationChecklistScreen(
+                tracker = app.notificationTracker,
+                onBack = { navController.popBackStack() },
+                onSettings = { navController.navigate(Routes.NOTIFICATION_SETTINGS) },
+                onRecord = { navController.navigate(Routes.alertEntry(it)) { launchSingleTop = true } },
+            )
+        }
+
+        composable(Routes.NOTIFICATION_SETTINGS) {
+            NotificationSettingsScreen(app, onBack = { navController.popBackStack() })
         }
 
         composable(Routes.CATEGORIES) {
@@ -198,42 +243,31 @@ private fun MainNavHost(
         }
         composable(Routes.ENTRY) {
             val viewModel: EntryViewModel = viewModel(factory = EntryViewModel.Factory)
-            val state by viewModel.state.collectAsStateWithLifecycle()
+            EntryRoute(navController, viewModel, Routes.ENTRY)
+        }
 
-            // Submitting always lands back on the main page.
-            LaunchedEffect(state.saved) {
-                if (state.saved) navController.popBackStack()
-            }
-
-            // System back walks the flow backwards before leaving the screen.
-            BackHandler { if (!viewModel.back()) navController.popBackStack() }
-
-            EntryScreen(
-                state = state,
-                onChooseType = viewModel::chooseType,
-                // Pindah Dana leaves the Catat flow rather than continuing it:
-                // it asks none of the questions the remaining steps ask.
-                onChooseTransfer = {
-                    navController.navigate(Routes.TRANSFER_NEW) {
-                        popUpTo(Routes.ENTRY) { inclusive = true }
+        composable(
+            route = Routes.ALERT_ENTRY,
+            arguments = listOf(navArgument(Routes.ALERT_ARG) { type = NavType.StringType }),
+        ) { entry ->
+            val id = entry.arguments?.getString(Routes.ALERT_ARG).orEmpty()
+            val dao = app.notificationTracker.dao
+            var alert by remember(id) { mutableStateOf<TransactionAlert?>(null) }
+            LaunchedEffect(id) {
+                val pending = dao.findAlert(id)?.takeUnless { it.checked }
+                when {
+                    pending == null -> navController.popBackStack()
+                    app.repository.hasRecord(pending.recordId()) -> {
+                        dao.setChecked(id, true)
+                        navController.popBackStack()
                     }
-                },
-                onChooseCategory = viewModel::chooseCategory,
-                onManageCategories = { navController.navigate(Routes.CATEGORIES) },
-                onChoosePocket = viewModel::choosePocket,
-                onChooseBank = viewModel::chooseBank,
-                onAddBank = viewModel::addBank,
-                onAmountChanged = viewModel::onAmountChanged,
-                onDescriptionChanged = viewModel::onDescriptionChanged,
-                onTagsChanged = viewModel::onTagsChanged,
-                onOccurredAtChanged = viewModel::onOccurredAtChanged,
-                onResetOccurredAt = viewModel::resetOccurredAt,
-                onPickAttachment = viewModel::addAttachment,
-                onCaptureAttachment = viewModel::addCapture,
-                onRemoveAttachment = { viewModel.removeAttachment(it.id) },
-                onBack = { if (!viewModel.back()) navController.popBackStack() },
-                onSubmit = viewModel::submit,
-            )
+                    else -> alert = pending
+                }
+            }
+            alert?.let { pending ->
+                val viewModel: EntryViewModel = viewModel(factory = EntryViewModel.forAlert(pending))
+                EntryRoute(navController, viewModel, Routes.ALERT_ENTRY) { dao.setChecked(id, true) }
+            }
         }
 
         composable(Routes.RECORDS) {
@@ -449,6 +483,47 @@ private fun MainNavHost(
             )
         }
     }
+}
+
+@Composable
+private fun EntryRoute(
+    navController: NavHostController,
+    viewModel: EntryViewModel,
+    route: String,
+    onSaved: suspend () -> Unit = {},
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.saved) {
+        if (state.saved) {
+            onSaved()
+            navController.popBackStack()
+        }
+    }
+    val goBack: () -> Unit = { if (!viewModel.back()) navController.popBackStack() }
+    BackHandler(onBack = goBack)
+
+    EntryScreen(
+        state = state,
+        onChooseType = viewModel::chooseType,
+        onChooseTransfer = {
+            navController.navigate(Routes.TRANSFER_NEW) { popUpTo(route) { inclusive = true } }
+        },
+        onChooseCategory = viewModel::chooseCategory,
+        onManageCategories = { navController.navigate(Routes.CATEGORIES) },
+        onChoosePocket = viewModel::choosePocket,
+        onChooseBank = viewModel::chooseBank,
+        onAddBank = viewModel::addBank,
+        onAmountChanged = viewModel::onAmountChanged,
+        onDescriptionChanged = viewModel::onDescriptionChanged,
+        onTagsChanged = viewModel::onTagsChanged,
+        onOccurredAtChanged = viewModel::onOccurredAtChanged,
+        onResetOccurredAt = viewModel::resetOccurredAt,
+        onPickAttachment = viewModel::addAttachment,
+        onCaptureAttachment = viewModel::addCapture,
+        onRemoveAttachment = { viewModel.removeAttachment(it.id) },
+        onBack = goBack,
+        onSubmit = viewModel::submit,
+    )
 }
 
 /**

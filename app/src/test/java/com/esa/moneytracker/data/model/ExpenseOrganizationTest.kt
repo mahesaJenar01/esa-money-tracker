@@ -1,6 +1,5 @@
 package com.esa.moneytracker.data.model
 
-import com.esa.moneytracker.ui.home.LocalFinancialInsightProvider
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.Instant
@@ -28,9 +27,6 @@ class ExpenseOrganizationTest {
         assertEquals(-150_000L, records.sumOf { it.signedAmount })
         assertEquals(-300_000L, cashBalanceOf(0, records, emptyList()))
         assertEquals(150_000L, records.filter { it.pocket == Pocket.ONLINE }.sumOf { it.signedAmount })
-        val insight = LocalFinancialInsightProvider.summarize(records, emptyList())
-        assertNull(insight.largestIncome)
-        assertEquals(150_000L, insight.largestExpense?.amount)
     }
 
     @Test fun `returns of earlier expenses reduce the receiving period without rewriting the original period`() {

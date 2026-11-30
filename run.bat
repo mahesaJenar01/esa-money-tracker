@@ -11,8 +11,8 @@ rem    run.bat release    bump the version and build a signed release APK
 rem    run.bat keystore   create the signing key, once, for the life of the app
 rem    run.bat clean      delete build output
 rem
-rem  "run.bat" and "run.bat install" want a phone plugged in with USB debugging
-rem  on - the test phone. "run.bat release" never touches a phone: it produces a
+rem  "run.bat" and "run.bat install" use an Android device connected to ADB.
+rem  "run.bat release" never touches a phone: it produces a
 rem  file in dist\ that any phone can install as an ordinary download.
 rem
 rem  Installing over an existing copy keeps your recorded data, because the
@@ -43,9 +43,11 @@ for %%I in ("%UDS_DIR%") do set "UDS_SHORT=%%~sI"
 set "_JAVA_OPTIONS=-Djdk.net.unixdomain.tmpdir=%UDS_SHORT:\=/%"
 
 rem --- adb -------------------------------------------------------------------
-set "ADB=adb"
-where adb >nul 2>&1 || set "ADB=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
-if not exist "%ADB%" set "ADB=C:\Android\platform-tools\adb.exe"
+set "ADB="
+for /f "delims=" %%I in ('where adb.exe 2^>nul') do if not defined ADB set "ADB=%%I"
+if not defined ADB if defined ANDROID_HOME if exist "%ANDROID_HOME%\platform-tools\adb.exe" set "ADB=%ANDROID_HOME%\platform-tools\adb.exe"
+if not defined ADB if exist "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" set "ADB=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
+if not defined ADB if exist "C:\Android\platform-tools\adb.exe" set "ADB=C:\Android\platform-tools\adb.exe"
 
 set "APK=app\build\outputs\apk\debug\app-debug.apk"
 set "PKG=com.esa.moneytracker"
@@ -234,15 +236,30 @@ if not exist "%APK%" (
   echo [X] %APK% not found. Run "run.bat build" first.
   goto :fail
 )
-if not exist "%ADB%" (
+if not defined ADB (
   echo [X] adb not found. Install Android SDK platform-tools, or add adb to PATH.
   goto :fail
 )
 
 echo.
 echo == Connected devices ==
-"%ADB%" devices
+"%ADB%" devices -l
+if errorlevel 1 (
+  echo [X] ADB could not list devices. The APK is ready.
+  goto :fail
+)
 echo.
+
+set "ADB_STATE="
+for /f "delims=" %%S in ('call "%ADB%" get-state 2^>nul') do set "ADB_STATE=%%S"
+if not "%ADB_STATE%"=="device" (
+  echo [X] No single Android device is ready for installation. The APK is ready.
+  echo     Connect and unlock the phone with a data cable, enable USB debugging,
+  echo     and accept the debugging prompt on the phone.
+  echo     If more than one device is listed, disconnect the extras or set ANDROID_SERIAL.
+  echo     Once adb lists your phone as "device", run "run.bat install".
+  goto :fail
+)
 
 echo == Installing ==
 rem -r reinstalls over the existing app and keeps its data.
@@ -250,23 +267,23 @@ rem -r reinstalls over the existing app and keeps its data.
 if errorlevel 1 (
   echo.
   echo [X] Install failed.
-  echo     If it mentions INSTALL_FAILED_UPDATE_INCOMPATIBLE, a copy signed with a
-  echo     different key is already installed. Remove it first:
-  echo         "%ADB%" uninstall %PKG%
-  echo     That also deletes the recorded transactions on the phone.
+  echo     For INSTALL_FAILED_UPDATE_INCOMPATIBLE, use an APK signed with the
+  echo     same key as the installed app to keep the recorded transactions.
   goto :fail
 )
 
 echo.
 echo == Launching ==
 "%ADB%" shell monkey -p %PKG% -c android.intent.category.LAUNCHER 1 >nul 2>&1
+if errorlevel 1 (
+  echo [X] Installed successfully, but ADB could not launch the app. Open it on the phone.
+  goto :fail
+)
 echo [OK] Esa's Money Tracker is installed and running.
 goto :done
 
 :fail
 popd 2>nul
-echo.
-echo Build or install failed. See the output above.
 endlocal
 exit /b 1
 

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -83,6 +85,8 @@ fun HomeScreen(
     onOpenBanks: () -> Unit,
     onOpenData: () -> Unit,
     onOpenSubscriptions: () -> Unit,
+    pendingAlerts: Int,
+    onOpenChecklist: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val zone = remember { ZoneId.systemDefault() }
@@ -131,6 +135,27 @@ fun HomeScreen(
                 )
             }
 
+            item("notification-checklist") {
+                SoftCard(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
+                        .clickable(role = Role.Button, onClick = onOpenChecklist),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(Icons.Rounded.NotificationsNone, MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Checklist transaksi", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                if (pendingAlerts > 0) "$pendingAlerts indikasi perlu diperiksa" else "Notifikasi bank dan pengingat",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MoneyTheme.colors.muted)
+                    }
+                }
+            }
+
             item("categories") {
                 androidx.compose.material3.TextButton(onClick = onManageCategories, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Kelola kategori") }
             }
@@ -163,18 +188,6 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(12.dp))
                     AnalyticsCard(state)
-                }
-            }
-
-            item("ai-insight") {
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    Spacer(Modifier.height(22.dp))
-                    SectionHeader(
-                        title = "Asisten keuangan",
-                        subtitle = "Pola dan saran dari periode terpilih",
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    AiInsightCard(state)
                 }
             }
 

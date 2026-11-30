@@ -300,7 +300,7 @@ private fun DateDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeDialog(
+internal fun TimeDialog(
     initial: LocalTime,
     onDismiss: () -> Unit,
     onPicked: (LocalTime) -> Unit,

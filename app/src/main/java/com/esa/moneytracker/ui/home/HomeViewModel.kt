@@ -51,7 +51,6 @@ private data class HomeInputs(
 class HomeViewModel(
     private val repository: TransactionRepository,
     private val zone: ZoneId = ZoneId.systemDefault(),
-    private val insightProvider: FinancialInsightProvider = LocalFinancialInsightProvider,
 ) : ViewModel() {
 
     private val selectedPeriod = MutableStateFlow(AnalyticsPeriod.WEEKLY)
@@ -124,7 +123,6 @@ class HomeViewModel(
         val inPeriod = transactions.filter { period.contains(it.dateIn(zone), today) }
         val periodIncome = inPeriod.sumOf { it.earnedIncome }
         val periodExpense = inPeriod.sumOf { it.expenseContribution }
-        val checksInPeriod = checks.filter { period.contains(it.dateIn(zone), today) }
 
         // The breakdown answers "where did my money go this week", so it only
         // covers expenses; income has just two categories and its own total.
@@ -166,7 +164,6 @@ class HomeViewModel(
             periodReturned = inPeriod.filter { it.isReturn }.sumOf { it.amount },
             periodCount = inPeriod.size,
             breakdown = breakdown,
-            financialInsight = insightProvider.summarize(inPeriod, checksInPeriod),
             latest = transactions.firstOrNull(),
             subscriptions = subscriptionTotalsOf(
                 subscriptions = subscriptions.map { it.subscription },
