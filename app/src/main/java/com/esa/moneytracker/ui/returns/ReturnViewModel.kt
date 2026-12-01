@@ -12,9 +12,7 @@ import com.esa.moneytracker.data.model.BankFunding
 import com.esa.moneytracker.data.model.Pocket
 import com.esa.moneytracker.data.model.ReturnKind
 import com.esa.moneytracker.data.model.Transaction
-import com.esa.moneytracker.data.model.normalizeTags
 import com.esa.moneytracker.data.model.onlinePocketOf
-import com.esa.moneytracker.data.model.parseTags
 import com.esa.moneytracker.data.repository.TransactionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,8 +32,6 @@ data class ReturnUiState(
     val banks: List<BankBalance> = emptyList(),
     val bankId: String? = null,
     val description: String = "",
-    val tagsText: String = "",
-    val knownTags: List<String> = emptyList(),
     val occurredAt: LocalDateTime? = null,
     val nowStamp: LocalDateTime = LocalDateTime.now(),
     val showErrors: Boolean = false,
@@ -64,7 +60,6 @@ class ReturnViewModel(
         current.copy(
             expense = transactions.firstOrNull { it.id == expenseId }, banks = open,
             bankId = current.bankId?.takeIf { id -> open.any { it.id == id } } ?: open.firstOrNull()?.id,
-            knownTags = normalizeTags(transactions.flatMap { it.tags }),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), form.value)
 
@@ -74,7 +69,6 @@ class ReturnViewModel(
             form.update { it.copy(
                 loading = false, expense = expense, pocket = expense?.pocket ?: Pocket.ONLINE,
                 bankId = expense?.bankId, description = expense?.let { "Refund: " + it.description }.orEmpty(),
-                tagsText = expense?.tags?.joinToString(", ").orEmpty(),
             ) }
         }
     }
@@ -88,7 +82,6 @@ class ReturnViewModel(
     fun choosePocket(pocket: Pocket) = form.update { it.copy(pocket = pocket) }
     fun chooseBank(id: String) = form.update { it.copy(bankId = id) }
     fun onDescriptionChanged(text: String) = form.update { it.copy(description = text) }
-    fun onTagsChanged(text: String) = form.update { it.copy(tagsText = text) }
     fun onOccurredAtChanged(value: LocalDateTime) = form.update { it.copy(occurredAt = value, message = null) }
     fun resetOccurredAt() = form.update { it.copy(occurredAt = null, nowStamp = LocalDateTime.now(zone)) }
     fun addBank(name: String, color: BankColor, amount: Long, funding: BankFunding) {
@@ -103,7 +96,7 @@ class ReturnViewModel(
         viewModelScope.launch {
             try {
                 repository.addReturn(expenseId, current.kind, current.pocket, current.bankId, current.amount,
-                    current.description, current.occurredAt?.atZone(zone)?.toInstant(), parseTags(current.tagsText))
+                    current.description, current.occurredAt?.atZone(zone)?.toInstant())
                 form.update { it.copy(saving = false, saved = true) }
             } catch (error: IllegalArgumentException) {
                 form.update { it.copy(saving = false, message = error.message) }

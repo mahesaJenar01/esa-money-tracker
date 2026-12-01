@@ -143,12 +143,6 @@ fun TransactionRow(
                 maxLines = if (expanded) Int.MAX_VALUE else 1,
                 overflow = if (expanded) TextOverflow.Clip else TextOverflow.Ellipsis,
             )
-            if (transaction.tags.isNotEmpty()) {
-                Text(transaction.tags.joinToString("  ") { "#" + it },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = if (expanded) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
-            }
         }
 
         if (attachments.isNotEmpty()) {

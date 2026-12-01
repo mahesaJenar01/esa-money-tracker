@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.esa.moneytracker.data.model.Pocket
 import com.esa.moneytracker.ui.theme.MoneyTheme
-import com.esa.moneytracker.util.CurrencyFormatter
 
 /**
  * The gradient header: total balance up top, one tile per pocket underneath.
@@ -48,6 +47,7 @@ fun BalanceHeader(
     total: Long,
     online: Long,
     cash: Long,
+    onToggleBalances: () -> Unit,
     modifier: Modifier = Modifier,
     bankCount: Int = 0,
     onOpenBanks: (() -> Unit)? = null,
@@ -83,12 +83,15 @@ fun BalanceHeader(
                 .padding(top = 18.dp, bottom = 24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Total Saldo",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.72f),
-                    modifier = Modifier.weight(1f),
-                )
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Total Saldo",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    BalanceVisibilityButton(onToggle = onToggleBalances, tint = Color.White)
+                }
                 if (onOpenSubscriptions != null) {
                     HeaderButton(
                         icon = Icons.Rounded.Autorenew,
@@ -107,7 +110,7 @@ fun BalanceHeader(
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                text = CurrencyFormatter.rupiah(total),
+                text = balanceText(total),
                 style = MaterialTheme.typography.displaySmall,
                 color = Color.White,
             )
@@ -211,7 +214,7 @@ private fun PocketTile(
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            text = CurrencyFormatter.rupiah(amount),
+            text = balanceText(amount),
             style = MaterialTheme.typography.titleMedium,
             color = Color.White,
         )

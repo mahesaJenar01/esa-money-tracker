@@ -48,6 +48,8 @@ import com.esa.moneytracker.ui.components.BankDot
 import com.esa.moneytracker.ui.components.FieldLabel
 import com.esa.moneytracker.ui.theme.MoneyTheme
 import com.esa.moneytracker.util.CurrencyFormatter
+import com.esa.moneytracker.ui.components.LocalBalancesVisible
+import com.esa.moneytracker.ui.components.balanceText
 
 private const val MAX_AMOUNT_DIGITS = 12
 
@@ -217,9 +219,12 @@ fun CorrectBalanceDialog(
     onDismiss: () -> Unit,
     onConfirm: (newBalance: Long) -> Unit,
 ) {
-    var digits by remember { mutableStateOf(bank.balance.coerceAtLeast(0L).toString()) }
-    val target = digits.toLongOrNull() ?: 0L
-    val delta = target - bank.balance
+    val balancesVisible = LocalBalancesVisible.current
+    var digits by remember {
+        mutableStateOf(if (balancesVisible) bank.balance.coerceAtLeast(0L).toString() else "")
+    }
+    val target = digits.toLongOrNull()
+    val delta = target?.minus(bank.balance)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -227,7 +232,7 @@ fun CorrectBalanceDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    text = "Tercatat sekarang " + CurrencyFormatter.rupiah(bank.balance) +
+                    text = "Tercatat sekarang " + balanceText(bank.balance) +
                         ". Isi angka yang sebenarnya ada di bank ini.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -238,7 +243,7 @@ fun CorrectBalanceDialog(
                     onDigitsChanged = { digits = it.digitsOnly() },
                     type = TransactionType.INCOME,
                 )
-                if (delta != 0L) {
+                if (balancesVisible && delta != null && delta != 0L) {
                     Text(
                         text = "Total online " + (if (delta > 0) "naik " else "turun ") +
                             CurrencyFormatter.rupiah(kotlin.math.abs(delta)) + ".",
@@ -249,7 +254,7 @@ fun CorrectBalanceDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(target) }) { Text("Simpan") }
+            TextButton(onClick = { target?.let(onConfirm) }, enabled = target != null) { Text("Simpan") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
     )
@@ -280,7 +285,7 @@ fun CloseBankDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    text = "Bank ini tercatat " + CurrencyFormatter.rupiah(bank.balance) +
+                    text = "Bank ini tercatat " + balanceText(bank.balance) +
                         (
                             if (bank.recordCount > 0) {
                                 " dan menampung " + bank.recordCount + " catatan."
@@ -297,7 +302,7 @@ fun CloseBankDialog(
                     selected = !moving,
                     title = "Kurangi dari total online",
                     subtitle = "Uangnya memang sudah tidak ada. Total online turun " +
-                        CurrencyFormatter.rupiah(bank.balance) + ".",
+                        balanceText(bank.balance) + ".",
                     onClick = { moving = false },
                 )
 
@@ -384,7 +389,7 @@ fun BankActionsDialog(
         },
         text = {
             Column {
-                ActionRow(Icons.Rounded.Tune, "Koreksi saldo", CurrencyFormatter.rupiah(bank.balance), onCorrect)
+                ActionRow(Icons.Rounded.Tune, "Koreksi saldo", balanceText(bank.balance), onCorrect)
                 Spacer(Modifier.height(8.dp))
                 ActionRow(Icons.Rounded.EditNote, "Ubah nama & warna", null, onRename)
                 Spacer(Modifier.height(8.dp))
@@ -493,7 +498,7 @@ private fun BankOptionRow(
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = CurrencyFormatter.rupiah(bank.balance),
+            text = balanceText(bank.balance),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

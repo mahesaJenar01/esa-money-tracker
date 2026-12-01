@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +31,7 @@ import com.esa.moneytracker.ui.bin.BinScreen
 import com.esa.moneytracker.ui.bin.BinViewModel
 import com.esa.moneytracker.ui.check.BalanceCheckScreen
 import com.esa.moneytracker.ui.check.BalanceCheckViewModel
+import com.esa.moneytracker.ui.components.LocalBalancesVisible
 import com.esa.moneytracker.ui.edit.EditScreen
 import com.esa.moneytracker.ui.edit.EditViewModel
 import com.esa.moneytracker.ui.entry.EntryScreen
@@ -160,7 +162,14 @@ fun AppNavigation(
         )
 
         SetupGate.READY -> {
-            MainNavHost(modifier = modifier, navController = navController)
+            var balancesVisible by remember { mutableStateOf(false) }
+            CompositionLocalProvider(LocalBalancesVisible provides balancesVisible) {
+                MainNavHost(
+                    modifier = modifier,
+                    navController = navController,
+                    onToggleBalances = { balancesVisible = !balancesVisible },
+                )
+            }
             LaunchedEffect(reminderDestination) {
                 val route = when (reminderDestination) {
                     ReminderDestination.CHECKLIST -> Routes.NOTIFICATION_CHECKLIST
@@ -178,6 +187,7 @@ fun AppNavigation(
 private fun MainNavHost(
     modifier: Modifier,
     navController: NavHostController,
+    onToggleBalances: () -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as MoneyTrackerApp
     NavHost(
@@ -207,6 +217,7 @@ private fun MainNavHost(
                 },
                 onOpenRecords = { navController.navigate(Routes.RECORDS) },
                 onOpenBanks = { navController.navigate(Routes.BANKS) },
+                onToggleBalances = onToggleBalances,
                 onOpenData = { navController.navigate(Routes.BACKUP) },
                 onOpenSubscriptions = { navController.navigate(Routes.SUBSCRIPTIONS) },
                 pendingAlerts = pendingAlerts,
@@ -239,7 +250,7 @@ private fun MainNavHost(
             LaunchedEffect(state.saved) { if (state.saved) navController.popBackStack() }
             ReturnScreen(state, { navController.popBackStack() }, viewModel::chooseKind, viewModel::onAmountChanged,
                 viewModel::choosePocket, viewModel::chooseBank, viewModel::addBank, viewModel::onDescriptionChanged,
-                viewModel::onTagsChanged, viewModel::onOccurredAtChanged, viewModel::resetOccurredAt, viewModel::submit)
+                viewModel::onOccurredAtChanged, viewModel::resetOccurredAt, viewModel::submit)
         }
         composable(Routes.ENTRY) {
             val viewModel: EntryViewModel = viewModel(factory = EntryViewModel.Factory)
@@ -290,7 +301,6 @@ private fun MainNavHost(
                 },
                 onOpenBin = { navController.navigate(Routes.BIN) },
                 onCheckBalance = { navController.navigate(Routes.CHECK) },
-                onSelectTag = viewModel::selectTag,
                 onDismissMessage = viewModel::dismissMessage,
             )
         }
@@ -313,6 +323,7 @@ private fun MainNavHost(
 
             BanksScreen(
                 state = state,
+                onToggleBalances = onToggleBalances,
                 onBack = { navController.popBackStack() },
                 onAddBank = viewModel::addBank,
                 onRenameBank = viewModel::renameBank,
@@ -450,7 +461,6 @@ private fun MainNavHost(
                 onAddBank = viewModel::addBank,
                 onAmountChanged = viewModel::onAmountChanged,
                 onDescriptionChanged = viewModel::onDescriptionChanged,
-                onTagsChanged = viewModel::onTagsChanged,
                 onOccurredAtChanged = viewModel::onOccurredAtChanged,
                 onResetOccurredAt = viewModel::resetOccurredAt,
                 onPickAttachment = viewModel::addAttachment,
@@ -515,7 +525,6 @@ private fun EntryRoute(
         onAddBank = viewModel::addBank,
         onAmountChanged = viewModel::onAmountChanged,
         onDescriptionChanged = viewModel::onDescriptionChanged,
-        onTagsChanged = viewModel::onTagsChanged,
         onOccurredAtChanged = viewModel::onOccurredAtChanged,
         onResetOccurredAt = viewModel::resetOccurredAt,
         onPickAttachment = viewModel::addAttachment,

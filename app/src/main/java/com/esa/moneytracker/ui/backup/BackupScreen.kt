@@ -42,7 +42,7 @@ import com.esa.moneytracker.ui.components.IconBadge
 import com.esa.moneytracker.ui.components.SectionHeader
 import com.esa.moneytracker.ui.components.SoftCard
 import com.esa.moneytracker.ui.theme.MoneyTheme
-import com.esa.moneytracker.util.CurrencyFormatter
+import com.esa.moneytracker.ui.components.balanceText
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -254,7 +254,7 @@ private fun SummaryCard(state: BackupUiState) {
         Spacer(Modifier.height(10.dp))
         SummaryLine(
             label = "Saldo awal",
-            value = CurrencyFormatter.rupiah(state.openingTotal),
+            value = balanceText(state.openingTotal),
         )
         Spacer(Modifier.height(10.dp))
         Hairline()

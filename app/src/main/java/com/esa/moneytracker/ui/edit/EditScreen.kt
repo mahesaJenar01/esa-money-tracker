@@ -47,7 +47,6 @@ import com.esa.moneytracker.data.model.TransactionType
 import com.esa.moneytracker.ui.components.AmountField
 import com.esa.moneytracker.ui.components.AttachmentPicker
 import com.esa.moneytracker.ui.components.DescriptionField
-import com.esa.moneytracker.ui.components.TagsField
 import com.esa.moneytracker.data.model.ReturnKind
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.TextButton
@@ -90,7 +89,6 @@ fun EditScreen(
     onAddBank: (String, BankColor, Long, BankFunding) -> Unit,
     onAmountChanged: (String) -> Unit,
     onDescriptionChanged: (String) -> Unit,
-    onTagsChanged: (String) -> Unit,
     onOccurredAtChanged: (LocalDateTime) -> Unit,
     onResetOccurredAt: () -> Unit,
     onPickAttachment: (Uri) -> Unit,
@@ -138,7 +136,6 @@ fun EditScreen(
                     onAddBank = onAddBank,
                     onAmountChanged = onAmountChanged,
                     onDescriptionChanged = onDescriptionChanged,
-                    onTagsChanged = onTagsChanged,
                     onOccurredAtChanged = onOccurredAtChanged,
                     onResetOccurredAt = onResetOccurredAt,
                     onPickAttachment = onPickAttachment,
@@ -206,7 +203,6 @@ private fun EditForm(
     onAddBank: (String, BankColor, Long, BankFunding) -> Unit,
     onAmountChanged: (String) -> Unit,
     onDescriptionChanged: (String) -> Unit,
-    onTagsChanged: (String) -> Unit,
     onOccurredAtChanged: (LocalDateTime) -> Unit,
     onResetOccurredAt: () -> Unit,
     onPickAttachment: (Uri) -> Unit,
@@ -408,9 +404,6 @@ private fun EditForm(
             errorText = state.descriptionError,
         )
 
-        Spacer(Modifier.height(18.dp))
-
-        TagsField(state.tagsText, onTagsChanged, state.knownTags)
         Spacer(Modifier.height(18.dp))
 
         FieldLabel("Lampiran")

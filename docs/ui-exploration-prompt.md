@@ -6,7 +6,7 @@ Paste the following prompt into your design AI together with the complete conten
 
 You are a senior mobile product designer. Help me explore alternative interfaces for my existing Android app, **Esa's Money Tracker**, so I can compare them and decide which design I prefer. Read the attached app/UI reference brief as the source of truth. You should be able to understand the app entirely from that text.
 
-The app is a local personal money tracker with an Indonesian-language interface and whole-rupiah amounts such as `Rp 1.250.000`. It tracks income, expenses, cash, multiple named banks/e-wallets, internal transfers, refunds/reimbursements, recurring bills and limited installments, balance reconciliation, categories/tags, receipts/PDF page images, recoverable deleted records, and backup import/export. Its financial-assistant card currently uses local deterministic analysis, not a remote AI service.
+The app is a local personal money tracker with an Indonesian-language interface and whole-rupiah amounts such as `Rp 1.250.000`. It tracks income, expenses, cash, multiple named banks/e-wallets, internal transfers, refunds/reimbursements, recurring bills and limited installments, balance reconciliation, categories, receipts/PDF page images, recoverable deleted records, and backup import/export. Its financial-assistant card currently uses local deterministic analysis, not a remote AI service.
 
 Generate **four substantially different UI directions**, keeping the existing functions available. I want to compare layout, navigation, information priority, density, interaction patterns, and visual style. A palette change alone is not a separate direction.
 
@@ -22,7 +22,7 @@ For the first comparison, create the following for every direction:
 - A short explanation of its organizing idea and intended user experience.
 - A navigation map showing where all current features live.
 - A populated Home screen at a consistent phone viewport, approximately 390 × 844 design pixels.
-- The new-expense experience, including amount, category, cash/account, occurrence date/time, description, tags, and optional attachments. If it has multiple steps or a sheet, show enough states to explain it.
+- The new-expense experience, including amount, category, cash/account, occurrence date/time, description, and optional attachments. If it has multiple steps or a sheet, show enough states to explain it.
 - An expanded history record with its full description, receipt preview, edit/delete controls, and refund action where appropriate.
 - A comparison of the directions' strengths and tradeoffs, using the same criteria.
 
@@ -57,4 +57,4 @@ Include accessibility and small-screen considerations: readable rupiah amounts, 
 
 If your tools support interactive mockups, build comparable clickable previews with a way to switch between the four directions. Otherwise, provide screen designs or precise text wireframes with interaction annotations. Use one consistent visual quality level and dataset for all options.
 
-After I choose a direction, develop that choice into the remaining app screens and states: opening balances, full history/tag filtering, banks and management dialogs, transfer form/history, refunds, recurring-plan list/form, balance checks/markers, category management, attachments/viewer, bin, and backup. For now, complete the four-direction comparison before asking me to select one.
+After I choose a direction, develop that choice into the remaining app screens and states: opening balances, weekly history, banks and management dialogs, transfer form/history, refunds, recurring-plan list/form, balance checks/markers, category management, attachments/viewer, bin, and backup. For now, complete the four-direction comparison before asking me to select one.

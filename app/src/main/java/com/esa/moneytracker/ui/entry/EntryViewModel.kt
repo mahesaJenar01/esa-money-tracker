@@ -15,8 +15,6 @@ import com.esa.moneytracker.data.model.Category
 import com.esa.moneytracker.data.model.onlinePocketOf
 import com.esa.moneytracker.data.model.Pocket
 import com.esa.moneytracker.data.model.TransactionType
-import com.esa.moneytracker.data.model.parseTags
-import com.esa.moneytracker.data.model.normalizeTags
 import com.esa.moneytracker.data.repository.TransactionRepository
 import com.esa.moneytracker.notifications.TransactionAlert
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,7 +64,6 @@ class EntryViewModel(
                 banks = open,
                 categoryOptions = categories,
                 category = categories.firstOrNull { it.id == current.category?.id },
-                knownTags = normalizeTags(transactions.flatMap { it.tags }),
                 // One bank means there is nothing to decide, so it is chosen for
                 // the user rather than asked about.
                 bankId = current.bankId?.takeIf { id -> open.any { it.id == id } }
@@ -99,8 +96,6 @@ class EntryViewModel(
     fun onDescriptionChanged(value: String) = form.update {
         it.copy(description = value)
     }
-
-    fun onTagsChanged(value: String) = form.update { it.copy(tagsText = value) }
 
     fun onOccurredAtChanged(value: LocalDateTime) = form.update { it.copy(occurredAt = value) }
 
@@ -212,7 +207,6 @@ class EntryViewModel(
                     bankId = current.bankId,
                     amount = current.amount,
                     description = current.description,
-                    tags = parseTags(current.tagsText),
                     // Null when the time was never touched, which is what makes the
                     // note say "this happened as I wrote it" instead of carrying a
                     // backdating mark it did not earn.

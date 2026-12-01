@@ -5,9 +5,6 @@ import com.esa.moneytracker.data.model.Category
 import com.esa.moneytracker.data.model.Pocket
 import com.esa.moneytracker.data.model.TransactionType
 import com.esa.moneytracker.data.model.ReturnKind
-import com.esa.moneytracker.data.model.normalizeTags
-import com.esa.moneytracker.data.local.decodeTags
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -57,7 +54,6 @@ data class TransactionExportRecord(
      * since that count is read off the notes rather than stored.
      */
     @SerialName("subscription") val subscription: String = "",
-    @SerialName("tags") val tags: List<String> = emptyList(),
     @SerialName("return_of") val returnOf: String = "",
     @SerialName("return_kind") val returnKind: String = "",
 ) {
@@ -68,7 +64,7 @@ data class TransactionExportRecord(
             "type", "type_label", "pocket", "pocket_label", "bank", "bank_label",
             "category", "category_label", "amount", "signed_amount", "description",
             "subscription",
-            "tags", "return_of", "return_kind",
+            "return_of", "return_kind",
         )
 
         private val DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd")
@@ -110,7 +106,6 @@ data class TransactionExportRecord(
                 signedAmount = if (type == TransactionType.INCOME) entity.amount else -entity.amount,
                 description = entity.description,
                 subscription = entity.subscription.orEmpty(),
-                tags = decodeTags(entity.tags),
                 returnOf = entity.returnOf.orEmpty(),
                 returnKind = entity.returnKind.orEmpty(),
             )
@@ -127,7 +122,7 @@ data class TransactionExportRecord(
         type, typeLabel, pocket, pocketLabel, bank, bankLabel,
         category, categoryLabel, amount.toString(), signedAmount.toString(), description,
         subscription,
-        tags.joinToString(", "), returnOf, returnKind,
+        returnOf, returnKind,
     )
 
     /**
@@ -159,7 +154,6 @@ data class TransactionExportRecord(
             createdAt = created.toEpochMilli(),
             updatedAt = parseInstant(updatedIso)?.toEpochMilli(),
             deletedAt = null,
-            tags = Json.encodeToString(normalizeTags(tags)),
             returnOf = returnOf.takeIf { it.isNotBlank() },
             returnKind = returnKind.takeIf { returnOf.isNotBlank() },
         )

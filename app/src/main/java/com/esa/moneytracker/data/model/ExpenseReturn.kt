@@ -20,19 +20,6 @@ val Transaction.expenseContribution: Long
         else -> 0L
     }
 
-fun normalizeTags(values: List<String>): List<String> = values
-    .map { it.trim().removePrefix("#").trim().replace(Regex("\\s+"), " ") }
-    .filter { it.isNotBlank() }
-    .distinctBy { it.lowercase(java.util.Locale.ROOT) }
-
-fun parseTags(text: String): List<String> = normalizeTags(text.split(',', '\n'))
-
-/** A tagged expense keeps its related returns in the group's net cost. */
-fun transactionsForTag(transactions: List<Transaction>, tag: String): List<Transaction> {
-    val tagged = transactions.filter { item -> item.tags.any { it.equals(tag, ignoreCase = true) } }.map { it.id }.toSet()
-    return transactions.filter { it.id in tagged || (it.isReturn && it.returnOf in tagged) }
-}
-
 /** All linked totals come from the same snapshot, without storing derived amounts. */
 fun resolveExpenseReturns(transactions: List<Transaction>): List<Transaction> {
     val originals = transactions.associateBy { it.id }

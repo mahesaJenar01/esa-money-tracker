@@ -73,7 +73,7 @@ fun CategoriesScreen(
             }
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    Text("Kategori menjelaskan jenis uang masuk atau keluar. Tag menghubungkan catatan lintas kategori, misalnya Kerja atau Liburan Bali.")
+                    Text("Kategori menjelaskan jenis pemasukan atau pengeluaran.")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TransactionType.entries.forEach { option ->
                             FilterChip(selected = type == option, onClick = { typeId = option.id }, label = { Text(option.label) })

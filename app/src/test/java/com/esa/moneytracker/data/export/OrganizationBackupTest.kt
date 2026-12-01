@@ -19,18 +19,22 @@ class OrganizationBackupTest {
         returnOf = "expense", returnKind = ReturnKind.REFUND.id,
     ), zone, categories = Category.entries + category)
 
-    @Test fun `backup round trip retains custom labels archive state tags and return links`() {
+    @Test fun `backup round trip retains categories and return links while accepting legacy tags`() {
         val document = BackupDocument(
             categories = listOf(CategoryExportRecord(category.id, category.label, category.type.id, category.archived)),
             transactions = listOf(record()),
         )
-        val restored = BackupDocument.parse(document.toJson())!!
+        val currentJson = document.toJson()
+        assertFalse(currentJson.contains("\"tags\""))
+        assertFalse("tags" in TransactionExportRecord.COLUMNS)
+        val legacyJson = currentJson.replace("\"return_of\":", "\"tags\": [\"Kerja\", \"Liburan Bali\"], \"return_of\":")
+        val restored = BackupDocument.parse(legacyJson)!!
+        assertEquals(document, restored)
         assertTrue(restored.recognised)
         assertEquals(7, restored.formatVersion)
         assertEquals(category, restored.categories.single().toEntity()!!.toDomain())
         val transaction = restored.transactions.single().toEntity()!!.toDomain(Category.entries + category)
         assertEquals("Transport", transaction.categoryLabel)
-        assertEquals(listOf("Kerja", "Liburan Bali"), transaction.tags)
         assertEquals("expense", transaction.returnOf)
         assertEquals(ReturnKind.REFUND, transaction.returnKind)
         assertEquals("Refund", restored.transactions.single().typeLabel)
@@ -41,10 +45,9 @@ class OrganizationBackupTest {
         val document = BackupDocument.parse("""{"app":"esa-money-tracker","format_version":6,"transactions":[]} """)!!
         assertTrue(document.recognised)
         assertTrue(document.categories.isEmpty())
-        val oldRecord = record().copy(returnOf = "", returnKind = "", tags = emptyList())
+        val oldRecord = record().copy(returnOf = "", returnKind = "")
         val transaction = oldRecord.toEntity()!!.toDomain()
         assertFalse(transaction.isReturn)
-        assertTrue(transaction.tags.isEmpty())
     }
 
     @Test fun `malformed return records and built in category overrides are refused`() {

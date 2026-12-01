@@ -44,7 +44,6 @@ data class Transaction(
     val updatedAt: Instant? = null,
     /** Non-null once the record is in the bin; it leaves the bin after 30 days. */
     val deletedAt: Instant? = null,
-    val tags: List<String> = emptyList(),
     /** A received return is an inflow for balances, but is never earned income. */
     val returnOf: String? = null,
     val returnKind: ReturnKind? = null,

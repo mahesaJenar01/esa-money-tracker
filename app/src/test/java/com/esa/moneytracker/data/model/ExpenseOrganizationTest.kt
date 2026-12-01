@@ -10,7 +10,7 @@ class ExpenseOrganizationTest {
     private fun expense(amount: Long = 300_000L) = Transaction(
         id = "expense", type = TransactionType.EXPENSE, pocket = Pocket.CASH,
         category = travel, categoryId = travel.id, bankId = null, amount = amount,
-        description = "Tiket kerja", tags = listOf("Kerja"), occurredAt = at, createdAt = at,
+        description = "Tiket kerja", occurredAt = at, createdAt = at,
     )
     private fun returned(id: String, amount: Long, kind: ReturnKind = ReturnKind.REFUND) = expense().copy(
         id = id, type = TransactionType.INCOME, amount = amount, pocket = Pocket.ONLINE,
@@ -82,15 +82,4 @@ class ExpenseOrganizationTest {
         assertTrue(resolved.last().category!!.archived)
     }
 
-    @Test fun `tags trim deduplicate and preserve names with spaces`() {
-        assertEquals(listOf("Kerja", "Liburan Bali", "Pribadi"), parseTags(" #Kerja, kerja, Liburan   Bali, , Pribadi\nKERJA"))
-    }
-
-    @Test fun `tag groups include returns even when the expense is tagged after reimbursement`() {
-        val original = expense().copy(tags = listOf("Perjalanan kerja"))
-        val refund = returned("return", 100_000).copy(tags = emptyList())
-        val records = transactionsForTag(listOf(original, refund, expense().copy(id = "unrelated", tags = listOf("Pribadi"))), "perjalanan kerja")
-        assertEquals(listOf("expense", "return"), records.map { it.id })
-        assertEquals(200_000L, records.sumOf { it.expenseContribution })
-    }
 }

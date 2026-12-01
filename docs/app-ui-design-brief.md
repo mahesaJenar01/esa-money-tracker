@@ -50,9 +50,9 @@ An ordinary record, or `catatan`, is either:
 | Income | `Pemasukan` | Increases its pocket/account balance and earned-income total |
 | Expense | `Pengeluaran` | Decreases its pocket/account balance and increases expenses |
 
-Each ordinary record has a type, category, positive whole-rupiah amount, pocket, bank if Online, date and time, and a required description. Optional tags and receipt attachments provide additional context.
+Each ordinary record has a type, category, positive whole-rupiah amount, pocket, bank if Online, date and time, and a required description. Optional receipt attachments provide additional context.
 
-### 2.4 Categories and tags
+### 2.4 Categories
 
 Categories describe the kind of income or expense. The built-in categories are:
 
@@ -69,8 +69,6 @@ Categories describe the kind of income or expense. The built-in categories are:
 | Expense | `Lainnya` | Other expenses | Category icon, dark gray |
 
 Users can create personal income or expense categories. Personal categories can be renamed, archived, and reactivated. Archiving removes them from new selections while keeping existing records and plans readable. Built-in categories do not expose rename/archive actions. Personal categories use a generic category icon and the income/expense color rather than a user-selected icon system.
-
-Tags can connect records across categories and transaction types. For example, `Kerja` can group a work meal, transport expense, and freelance income. One record may have several tags. Tags are entered with commas, cleaned up, and deduplicated without case sensitivity. Existing tags appear as selectable suggestions. History can show all dates for a selected tag.
 
 ### 2.5 Transfers
 
@@ -148,7 +146,7 @@ Home
     -> Export backup / export CSV / import backup
   Kelola kategori -> Category management
   Riwayat > Semua -> Riwayat lengkap
-    -> Week paging or tag view
+    -> Week paging
     -> Cek saldo
     -> Catatan terhapus -> Restore transaction or transfer
   History record -> Expand inline
@@ -206,7 +204,7 @@ Home is one long vertically scrolling screen. From top to bottom it contains:
 
 A prominent emerald gradient region occupies the top. It has large rounded bottom corners and two faint decorative circles. Text and controls inside it are white or translucent white.
 
-At the top-left is `Total Saldo`. At the top-right are two small round controls: a repeat icon opening Langganan, and an ellipsis opening Data & cadangan. Beneath the label is the largest money figure: total available tracked balance.
+At the top-left is `Total Saldo` beside an eye button that toggles balance visibility. Balances start hidden when the app opens. The button on the bank list uses the same setting. At the top-right are two small round controls: a repeat icon opening Langganan, and an ellipsis opening Data & cadangan. Beneath the label is the largest money figure: total available tracked balance.
 
 Two equal-width translucent tiles sit below the total. The left shows a lightning icon, `Online`, its balance, the number of banks, and a chevron; tapping it opens Uang online. The right shows a wallet icon, `Tunai`, and its balance. It is informational.
 
@@ -263,7 +261,7 @@ If this week has no records, Home shows a large receipt icon and either `Belum a
 ```text
 ┌──────────────────────────────────────────┐
 │ EMERALD GRADIENT HEADER                   │
-│ Total Saldo                  [↻] [···]   │
+│ Total Saldo [eye]            [↻] [···]   │
 │ Rp 8.510.000                             │
 │ [ Online                 ][ Tunai      ] │
 │ [ Rp 8.055.000   3 bank > ][ Rp 455.000 ] │
@@ -303,7 +301,7 @@ A row is organized for quick scanning. From left to right:
 
 1. A circular category icon in a softly tinted background.
 2. A flexible text column. Its first line gives category, bank/pocket, and time, separated by small dots. Backdated and edited records can add small clock/history and edit icons.
-3. A second line gives the description, clipped to one line until expanded. If tags exist, another small line shows hashtags.
+3. A second line gives the description, clipped to one line until expanded.
 4. If attachments exist, a small real thumbnail appears beside the text. Additional attachments produce a `+N` overlay.
 5. At the far right is the signed amount, green for inflows and red for expenses.
 
@@ -311,7 +309,7 @@ A return row identifies itself as Refund or Reimbursemen alongside the category,
 
 ### 6.2 Expanded record row
 
-Tapping the row expands it in place. Only one history item is expanded at a time. The row gains a raised rounded background; the description and tags become fully readable. Below it are a horizontal receipt-thumbnail strip, creation/backdating/edit metadata, and applicable return information.
+Tapping the row expands it in place. Only one history item is expanded at a time. The row gains a raised rounded background; the full description becomes readable. Below it are a horizontal receipt-thumbnail strip, creation/backdating/edit metadata, and applicable return information.
 
 An expense with received returns shows `Biaya awal`, `Kembali`, and `Bersih`. An eligible expense offers `Catat refund / reimbursemen`. A return offers `Lihat pengeluaran asal`. Two broad side-by-side actions, `Ubah` and `Hapus`, sit below the details. Ubah opens the edit page; Hapus removes it from active data and offers an undo snackbar.
 
@@ -319,13 +317,11 @@ An expense with received returns shows `Biaya awal`, `Kembali`, and `Bersih`. An
 
 `Riwayat lengkap` has a back arrow, a subtitle saying records can be browsed week by week, a balance-check/bookmark action, and a bin control with an ordinary deleted-record count when available.
 
-The scrolling content starts with `Kelola kategori` and, when tags exist, a horizontal tag-chip list introduced by `Kelompokkan berdasarkan tag`. `Semua` returns to the ordinary weekly view.
+The scrolling content starts with `Kelola kategori`.
 
 The weekly view has a centered relative week label and date range, flanked by previous/next buttons. It starts on the current week; newer paging stops there. Older paging stops at the oldest week containing records or a check marker. It can show an empty intermediate week.
 
 A summary card shows income, expenses or net expenses, return information when relevant, record count, and signed net movement. Beneath it is a last-balance-check row with date/time and a `Cek` action. Then come day headers, record rows, and balance-check markers.
-
-Selecting a tag replaces the week pager with `Tag: <name>` and `Semua tanggal`. It shows matching records across all dates and recalculates totals. Linked returns of tagged expenses are included even when the return's own tags differ. Check markers are omitted from this tag view. There is currently no general text-search field or arbitrary date-range filter.
 
 ### 6.4 Balance-check marker inside history
 
@@ -354,7 +350,6 @@ The top bar shows a back arrow, the current step title, `Langkah X dari 3`, and 
 | `Bank yang mana?` | Conditional on Online; wrapped bank chips plus an add-bank option |
 | `Kapan transaksinya terjadi?` | Defaults to Sekarang; opens date, then time selection |
 | `Keterangan` | Required multiline description |
-| `Tag (opsional)` | Comma-separated tags with existing-tag suggestions |
 | `Lampiran (opsional)` | Thumbnails and Kamera, Galeri, PDF source buttons |
 | Save | Full-width `Simpan Rp <amount>` button with saving state |
 
@@ -370,7 +365,7 @@ A manually chosen time gets a stronger border and supporting copy explaining whe
 
 `Ubah catatan` uses one long form rather than repeating the entry wizard. It begins with an audit-information card explaining when the record was created, entered late, or edited, and that saving ordinarily preserves its date position.
 
-For an ordinary transaction, the form provides income/expense selection tiles, categories in a two-column chip grid, category management, amount, pocket/account, date/time, description, tags, and attachments.
+For an ordinary transaction, the form provides income/expense selection tiles, categories in a two-column chip grid, category management, amount, pocket/account, date/time, description, and attachments.
 
 For an expense, an additional area shows original cost, returned amount, net cost, an eligible add-return action, and links to existing returns. For a return, type/category controls are replaced by Refund/Reimbursemen chips and a link to the original expense; category follows that expense.
 
@@ -382,7 +377,7 @@ Attachment changes on an existing record are saved immediately when added or rem
 
 `Catat pengembalian` begins with a card containing the original expense's description, category/date, original cost, amount already returned, and remaining cost. An explanation says to record the return after receipt and states its effects on balance and net expenses.
 
-The form then presents Refund/Reimbursemen chips, amount, receiving pocket, conditional bank picker, receipt date/time, description, optional tags, and `Simpan Refund` or `Simpan Reimbursemen`. It starts from the original expense's pocket/account and prefills a related description and tags where available.
+The form then presents Refund/Reimbursemen chips, amount, receiving pocket, conditional bank picker, receipt date/time, description, and `Simpan Refund` or `Simpan Reimbursemen`. It starts from the original expense's pocket/account and prefills a related description.
 
 The dedicated new-return form does not currently contain an attachment picker. Once saved, a return can be opened in the regular edit interface, which supports attachments. Missing or fully returned expenses display an explanatory unavailable state. Excess amounts and invalid dates are rejected with readable errors.
 
@@ -446,7 +441,7 @@ New and edit forms use the same page layout. Editing additionally shows record-h
 - `Catatan`: optional multiline note.
 - Save and supporting text explaining that combined balance is unchanged.
 
-Amount must be positive and endpoints must be different. With fewer than two possible endpoints, the screen explains that a bank must be added. There is no category selector, tag field, or attachment picker in the current transfer form. Editing disables saving when nothing changed.
+Amount must be positive and endpoints must be different. With fewer than two possible endpoints, the screen explains that a bank must be added. Editing disables saving when nothing changed.
 
 ### 8.6 Balance-check form
 
@@ -497,7 +492,7 @@ A plan whose payment bank was dropped stalls until another bank is chosen, then 
 
 ### 9.3 Category management
 
-`Kategori` has a back arrow, explanatory text distinguishing categories and tags, income/expense filter chips, and `Tambah kategori`. Category cards show the name plus built-in, personal, or archived status. Personal cards offer Ubah nama and Arsipkan/Aktifkan.
+`Kategori` has a back arrow, a short explanation of categories, income/expense filter chips, and `Tambah kategori`. Category cards show the name plus built-in, personal, or archived status. Personal cards offer Ubah nama and Arsipkan/Aktifkan.
 
 The add/rename dialog has one name field, save/cancel actions, and validation. Names are limited to 50 characters and cannot duplicate a category name within the same type. Archive status remains visible in the category list.
 
@@ -559,7 +554,7 @@ Use the same data in every proposed design so visual preference is not influence
 | 14 Oct, 10:00 | Refund linked to Sepatu kerja | Belanja | BCA | + Rp 100.000 | Refund sebagian sepatu kerja |
 | 14 Oct, 12:15 | Expense | Makan | Tunai | - Rp 45.000 | Makan siang di kantin |
 
-Optional visual detail: give Sepatu kerja and Transport kerja the tag `Kerja`, the freelance income `Kerja, Proyek desain`, and the lunch a visible receipt thumbnail. Mark Transport kerja as entered later and subsequently edited, without changing its occurrence date.
+Give the lunch a visible receipt thumbnail. Mark Transport kerja as entered later and subsequently edited, without changing its occurrence date.
 
 ### 10.3 Transfers
 
@@ -606,8 +601,8 @@ For separate state explorations, create alternative scenarios for a mismatched b
 | Home | Fresh empty data, no records this week but older data, populated week/month, no active recurring bills |
 | Amounts | Zero balance, negative balance, large rupiah figures, negative period/category net expenses |
 | New record | Income, expense, cash, Online with one/many/no banks, validation errors, saving, keyboard visible |
-| History | Collapsed/expanded row, long description, multiple tags, backdated/edited record, one/multiple/missing receipts |
-| Periods | Current week, older populated week, empty intermediate week, oldest boundary, tag across all dates |
+| History | Collapsed/expanded row, long description, backdated/edited record, one/multiple/missing receipts |
+| Periods | Current week, older populated week, empty intermediate week, oldest boundary |
 | Returns | Partial, multiple, fully returned, invalid amount/date, original expense unavailable |
 | Banks | No banks, several banks, direct correction, additional/already-counted funding, close-and-drop/close-and-move |
 | Transfer | No usable route, chosen route, swap, entire-balance shortcut, source warning, unchanged edit |
@@ -676,8 +671,8 @@ Keep features such as budgets, savings goals, remote AI chat, notifications, ban
 | Analitik | Analytics |
 | Mingguan / Bulanan | Weekly / monthly |
 | Riwayat | Current-week transaction history on Home |
-| Riwayat lengkap | Full history with week paging or tag view |
-| Semua | All; opens full history on Home, or clears tag selection in full history |
+| Riwayat lengkap | Full history with week paging |
+| Semua | Opens full history from Home |
 | Ubah | Edit |
 | Hapus | Delete/remove; exact consequences depend on the item type |
 | Urungkan | Undo the recent action |

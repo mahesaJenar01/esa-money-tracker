@@ -49,12 +49,14 @@ import com.esa.moneytracker.data.model.BankBalance
 import com.esa.moneytracker.data.model.BankClosure
 import com.esa.moneytracker.data.model.BankColor
 import com.esa.moneytracker.data.model.BankFunding
+import com.esa.moneytracker.ui.components.BalanceVisibilityButton
 import com.esa.moneytracker.ui.components.BankDot
 import com.esa.moneytracker.ui.components.Hairline
 import com.esa.moneytracker.ui.components.IconBadge
+import com.esa.moneytracker.ui.components.LocalBalancesVisible
 import com.esa.moneytracker.ui.components.SoftCard
+import com.esa.moneytracker.ui.components.balanceText
 import com.esa.moneytracker.ui.theme.MoneyTheme
-import com.esa.moneytracker.util.CurrencyFormatter
 import com.esa.moneytracker.util.IndonesianDates
 import java.time.LocalDate
 import java.time.ZoneId
@@ -69,6 +71,7 @@ import java.time.ZoneId
 @Composable
 fun BanksScreen(
     state: BanksUiState,
+    onToggleBalances: () -> Unit,
     onBack: () -> Unit,
     onAddBank: (String, BankColor, Long, BankFunding) -> Unit,
     onRenameBank: (String, String, BankColor) -> Unit,
@@ -109,7 +112,7 @@ fun BanksScreen(
             ) {
                 item("total") {
                     Column(Modifier.padding(horizontal = 16.dp)) {
-                        TotalCard(state)
+                        TotalCard(state, onToggleBalances)
                         Spacer(Modifier.height(12.dp))
                         LastCheckCard(state, onCheckBalance)
                         Spacer(Modifier.height(12.dp))
@@ -314,19 +317,24 @@ private fun BanksTopBar(onBack: () -> Unit) {
 }
 
 @Composable
-private fun TotalCard(state: BanksUiState) {
+private fun TotalCard(state: BanksUiState, onToggleBalances: () -> Unit) {
     SoftCard {
-        Text(
-            text = "Total online",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = CurrencyFormatter.rupiah(state.total),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = "Total online",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = balanceText(state.total),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            BalanceVisibilityButton(onToggle = onToggleBalances)
+        }
         Spacer(Modifier.height(12.dp))
         Hairline()
         Spacer(Modifier.height(12.dp))
@@ -409,6 +417,7 @@ private fun UpgradeHint() {
 private fun BankRow(bank: BankBalance, share: Float, onClick: () -> Unit) {
     val colors = MoneyTheme.colors
     val tint = colors.forBank(bank.color)
+    val balancesVisible = LocalBalancesVisible.current
 
     Column(
         Modifier
@@ -440,9 +449,9 @@ private fun BankRow(bank: BankBalance, share: Float, onClick: () -> Unit) {
                 )
             }
             Text(
-                text = CurrencyFormatter.rupiah(bank.balance),
+                text = balanceText(bank.balance),
                 style = MaterialTheme.typography.titleSmall,
-                color = if (bank.balance < 0L) colors.expense else MaterialTheme.colorScheme.onSurface,
+                color = if (balancesVisible && bank.balance < 0L) colors.expense else MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.width(6.dp))
             Icon(
@@ -453,23 +462,23 @@ private fun BankRow(bank: BankBalance, share: Float, onClick: () -> Unit) {
             )
         }
 
-        Spacer(Modifier.height(10.dp))
-
-        // How much of the online money sits here, at a glance.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(CircleShape)
-                .background(colors.hairline),
-        ) {
+        if (balancesVisible) {
+            Spacer(Modifier.height(10.dp))
             Box(
                 Modifier
-                    .fillMaxWidth(share)
+                    .fillMaxWidth()
                     .height(6.dp)
                     .clip(CircleShape)
-                    .background(tint),
-            )
+                    .background(colors.hairline),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(share)
+                        .height(6.dp)
+                        .clip(CircleShape)
+                        .background(tint),
+                )
+            }
         }
     }
 }
@@ -503,7 +512,7 @@ private fun UnassignedRow(amount: Long, count: Int) {
         }
         Spacer(Modifier.width(10.dp))
         Text(
-            text = CurrencyFormatter.rupiah(amount),
+            text = balanceText(amount),
             style = MaterialTheme.typography.titleSmall,
             color = colors.muted,
         )

@@ -16,8 +16,6 @@ import com.esa.moneytracker.data.model.onlinePocketOf
 import com.esa.moneytracker.data.model.Pocket
 import com.esa.moneytracker.data.model.TransactionType
 import com.esa.moneytracker.data.model.ReturnKind
-import com.esa.moneytracker.data.model.parseTags
-import com.esa.moneytracker.data.model.normalizeTags
 import com.esa.moneytracker.data.repository.TransactionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -67,7 +65,6 @@ class EditViewModel(
             val liveSource = transactions.firstOrNull { it.id == transactionId }
             current.copy(
                 banks = open,
-                knownTags = normalizeTags(transactions.flatMap { it.tags }),
                 relatedReturns = transactions.filter { it.returnOf == transactionId },
                 original = current.original?.let { liveSource ?: it },
                 category = if (current.original?.isReturn == true) liveSource?.category ?: current.category else current.category,
@@ -103,7 +100,6 @@ class EditViewModel(
                     bankId = transaction.bankId,
                     amountDigits = transaction.amount.toString(),
                     description = transaction.description,
-                    tagsText = transaction.tags.joinToString(", "),
                     returnKind = transaction.returnKind,
                     occurredAt = occurred,
                     originalOccurredAt = occurred,
@@ -137,8 +133,6 @@ class EditViewModel(
     }
 
     fun onDescriptionChanged(value: String) = form.update { it.copy(description = value) }
-
-    fun onTagsChanged(value: String) = form.update { it.copy(tagsText = value) }
 
     fun chooseReturnKind(kind: ReturnKind) = form.update { it.copy(returnKind = kind) }
 
@@ -230,7 +224,6 @@ class EditViewModel(
                     bankId = current.bankId,
                     amount = current.amount,
                     description = current.description,
-                    tags = parseTags(current.tagsText),
                     returnKind = current.returnKind,
                     // Only what the user actually touched. Handing back the same
                     // instant is what keeps the note where it is in the history.

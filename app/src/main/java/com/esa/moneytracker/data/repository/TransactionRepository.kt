@@ -62,7 +62,6 @@ import com.esa.moneytracker.data.local.CategoryDao
 import com.esa.moneytracker.data.local.CategoryEntity
 import com.esa.moneytracker.data.local.MoneyDatabase
 import com.esa.moneytracker.data.model.ReturnKind
-import com.esa.moneytracker.data.model.normalizeTags
 import com.esa.moneytracker.data.model.resolveExpenseReturns
 import com.esa.moneytracker.data.model.returnValidationError
 import com.esa.moneytracker.data.model.validateExpenseReturnGraph
@@ -287,7 +286,6 @@ class TransactionRepository(
         occurredAt: Instant? = null,
         /** Set only by the subscription runner; a typed note never carries one. */
         subscriptionId: String? = null,
-        tags: List<String> = emptyList(),
         /** A checklist entry can be retried safely if the app closes after saving. */
         recordId: String? = null,
     ): Transaction = database.withTransaction {
@@ -313,7 +311,6 @@ class TransactionRepository(
             amount = amount,
             description = description.trim(),
             subscriptionId = subscriptionId,
-            tags = normalizeTags(tags),
             occurredAt = occurredAt ?: now,
             createdAt = now,
         )
@@ -329,7 +326,6 @@ class TransactionRepository(
         amount: Long,
         description: String,
         occurredAt: Instant? = null,
-        tags: List<String> = emptyList(),
     ): Transaction = database.withTransaction {
         val categories = categoriesOnce()
         val live = dao.getAllOnce().map { it.toDomain(categories) }
@@ -344,7 +340,7 @@ class TransactionRepository(
             id = UUID.randomUUID().toString(), type = TransactionType.INCOME,
             pocket = pocket, category = expense!!.category, categoryId = expense.categoryId,
             bankId = bankId.takeIf { pocket == Pocket.ONLINE }, amount = amount,
-            description = description.trim(), tags = normalizeTags(tags),
+            description = description.trim(),
             returnOf = expenseId, returnKind = kind, occurredAt = at, createdAt = now,
         )
         dao.upsert(transaction.toEntity())
@@ -370,13 +366,14 @@ class TransactionRepository(
         description: String,
         occurredAt: Instant = original.occurredAt,
         now: Instant = Instant.now(),
-        tags: List<String> = original.tags,
         returnKind: ReturnKind? = original.returnKind,
     ): Transaction = database.withTransaction {
         val categories = categoriesOnce()
-        val live = dao.getAllOnce().map { it.toDomain(categories) }
-        val source = live.firstOrNull { it.id == original.id }
-        require(source != null) { "Catatan sudah dihapus." }
+        val rows = dao.getAllOnce()
+        val sourceRow = rows.firstOrNull { it.id == original.id }
+        require(sourceRow != null) { "Catatan sudah dihapus." }
+        val source = sourceRow.toDomain(categories)
+        val live = rows.map { it.toDomain(categories) }
         require(amount > 0 && description.isNotBlank()) { "Isi nominal dan keterangan." }
         requireActiveBank(pocket, bankId)
         if (source.isReturn) {
@@ -405,10 +402,9 @@ class TransactionRepository(
             description = description.trim(),
             occurredAt = occurredAt,
             updatedAt = now,
-            tags = normalizeTags(tags),
             returnKind = returnKind.takeIf { source.isReturn },
         )
-        dao.upsert(updated.toEntity())
+        dao.upsert(updated.toEntity().copy(tags = sourceRow.tags))
         updated
     }
 

@@ -42,7 +42,6 @@ import com.esa.moneytracker.ui.components.OccurredAtField
 import com.esa.moneytracker.ui.components.PocketPicker
 import com.esa.moneytracker.ui.components.SoftCard
 import com.esa.moneytracker.ui.components.SubmitButton
-import com.esa.moneytracker.ui.components.TagsField
 import com.esa.moneytracker.util.CurrencyFormatter
 import com.esa.moneytracker.util.IndonesianDates
 import java.time.LocalDateTime
@@ -57,7 +56,6 @@ fun ReturnScreen(
     onBank: (String) -> Unit,
     onAddBank: (String, BankColor, Long, BankFunding) -> Unit,
     onDescription: (String) -> Unit,
-    onTags: (String) -> Unit,
     onDate: (LocalDateTime) -> Unit,
     onResetDate: () -> Unit,
     onSubmit: () -> Unit,
@@ -101,7 +99,6 @@ fun ReturnScreen(
                     FieldLabel("Kapan uang diterima?")
                     OccurredAtField(state.occurredAt ?: state.nowStamp, state.occurredAt == null, onDate, onResetDate)
                     DescriptionField(state.description, onDescription, isError = state.showErrors && state.description.isBlank(), errorText = "Keterangan wajib diisi.")
-                    TagsField(state.tagsText, onTags, state.knownTags)
                     if (state.message != null) Text(state.message, color = MaterialTheme.colorScheme.error)
                     SubmitButton("Simpan " + state.kind.label, onSubmit, loading = state.saving, enabled = !state.saving)
                     Spacer(Modifier.height(16.dp))

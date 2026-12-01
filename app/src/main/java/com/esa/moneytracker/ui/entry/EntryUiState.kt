@@ -35,8 +35,6 @@ data class EntryUiState(
     /** Raw digits only — formatting to rupiah happens at the edges. */
     val amountDigits: String = "",
     val description: String = "",
-    val tagsText: String = "",
-    val knownTags: List<String> = emptyList(),
     val categoryOptions: List<Category> = Category.entries,
     val saveMessage: String? = null,
 

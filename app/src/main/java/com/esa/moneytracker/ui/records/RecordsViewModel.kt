@@ -12,8 +12,6 @@ import com.esa.moneytracker.data.model.Transaction
 import com.esa.moneytracker.data.model.TransactionType
 import com.esa.moneytracker.data.model.earnedIncome
 import com.esa.moneytracker.data.model.expenseContribution
-import com.esa.moneytracker.data.model.normalizeTags
-import com.esa.moneytracker.data.model.transactionsForTag
 import com.esa.moneytracker.data.repository.TransactionRepository
 import com.esa.moneytracker.ui.home.DayGroup
 import com.esa.moneytracker.ui.home.historyDays
@@ -36,8 +34,6 @@ data class RecordsUiState(
     val income: Long = 0,
     val expense: Long = 0,
     val returned: Long = 0,
-    val tags: List<String> = emptyList(),
-    val selectedTag: String? = null,
     val message: String? = null,
     val count: Int = 0,
 
@@ -58,8 +54,8 @@ data class RecordsUiState(
     val canGoNewer: Boolean = false,
 ) {
     val net: Long get() = income - expense
-    val title: String get() = selectedTag?.let { "Tag: " + it } ?: week.relativeLabel(today)
-    val rangeLabel: String get() = if (selectedTag == null) week.rangeLabel else "Semua tanggal"
+    val title: String get() = week.relativeLabel(today)
+    val rangeLabel: String get() = week.rangeLabel
     val isEmpty: Boolean get() = !loading && days.isEmpty()
 }
 
@@ -76,7 +72,6 @@ class RecordsViewModel(
 ) : ViewModel() {
 
     private val week = MutableStateFlow(WeekWindow.of(LocalDate.now(zone)))
-    private val tag = MutableStateFlow<String?>(null)
     private val message = MutableStateFlow<String?>(null)
 
     val state: StateFlow<RecordsUiState> =
@@ -90,8 +85,8 @@ class RecordsViewModel(
             repository.observeDeleted(),
             repository.observeBanks(),
             repository.observeBalanceChecks(),
-            combine(week, tag, message) { window, selected, text -> Triple(window, selected, text) },
-        ) { (transactions, attachments), deleted, banks, checks, (window, selectedTag, text) ->
+            combine(week, message) { window, text -> window to text },
+        ) { (transactions, attachments), deleted, banks, checks, (window, text) ->
             buildState(
                 transactions = transactions,
                 attachments = attachments,
@@ -99,7 +94,6 @@ class RecordsViewModel(
                 binCount = deleted.size,
                 bankNames = banks.associate { it.id to it.name },
                 window = window,
-                selectedTag = selectedTag,
                 message = text,
             )
         }.stateIn(
@@ -108,7 +102,6 @@ class RecordsViewModel(
             initialValue = RecordsUiState(),
         )
 
-    fun selectTag(value: String?) { tag.value = value }
     fun dismissMessage() { message.value = null }
 
     fun showOlderWeek() {
@@ -141,13 +134,11 @@ class RecordsViewModel(
         binCount: Int,
         bankNames: Map<String, String>,
         window: WeekWindow,
-        selectedTag: String?,
         message: String?,
     ): RecordsUiState {
         val today = LocalDate.now(zone)
-        val inWeek = if (selectedTag == null) transactions.filter { window.contains(it.dateIn(zone)) }
-            else transactionsForTag(transactions, selectedTag)
-        val checksInWeek = if (selectedTag == null) checks.filter { window.contains(it.dateIn(zone)) } else emptyList()
+        val inWeek = transactions.filter { window.contains(it.dateIn(zone)) }
+        val checksInWeek = checks.filter { window.contains(it.dateIn(zone)) }
 
         // A week holding nothing but a mark is still a week worth paging back
         // to, so the oldest thing on file is the older of the two.
@@ -165,8 +156,6 @@ class RecordsViewModel(
             expense = inWeek.sumOf { it.expenseContribution },
             count = inWeek.size,
             returned = inWeek.filter { it.isReturn }.sumOf { it.amount },
-            tags = normalizeTags(transactions.flatMap { it.tags }).sortedBy { it.lowercase() },
-            selectedTag = selectedTag,
             message = message,
             binCount = binCount,
             bankNames = bankNames,

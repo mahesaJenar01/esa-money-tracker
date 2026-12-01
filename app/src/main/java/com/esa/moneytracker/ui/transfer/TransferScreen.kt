@@ -49,6 +49,8 @@ import com.esa.moneytracker.ui.components.SubmitButton
 import com.esa.moneytracker.ui.components.transferNotes
 import com.esa.moneytracker.ui.theme.MoneyTheme
 import com.esa.moneytracker.util.CurrencyFormatter
+import com.esa.moneytracker.ui.components.LocalBalancesVisible
+import com.esa.moneytracker.ui.components.balanceText
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -217,9 +219,13 @@ private fun TransferForm(
 
         state.from?.takeIf { state.exceedsSource }?.let { source ->
             Text(
-                text = "Catatan: menurut aplikasi, " + source.label + " cuma punya " +
-                    CurrencyFormatter.rupiah(source.balance) +
-                    ". Tetap boleh disimpan kalau kamu yakin.",
+                text = if (LocalBalancesVisible.current) {
+                    "Catatan: menurut aplikasi, " + source.label + " cuma punya " +
+                        balanceText(source.balance) + ". Tetap boleh disimpan kalau kamu yakin."
+                } else {
+                    "Nominal melebihi saldo tercatat di " + source.label +
+                        ". Tetap boleh disimpan kalau kamu yakin."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.gold,
             )
@@ -422,7 +428,7 @@ private fun BalanceHint(endpoint: TransferEndpoint?) {
 
     Spacer(Modifier.height(6.dp))
     Text(
-        text = "Saldo " + endpoint.label + ": " + CurrencyFormatter.rupiah(endpoint.balance),
+        text = "Saldo " + endpoint.label + ": " + balanceText(endpoint.balance),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

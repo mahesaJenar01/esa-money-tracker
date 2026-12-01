@@ -9,8 +9,6 @@ import com.esa.moneytracker.data.model.Pocket
 import com.esa.moneytracker.data.model.Transaction
 import com.esa.moneytracker.data.model.TransactionType
 import com.esa.moneytracker.data.model.ReturnKind
-import com.esa.moneytracker.data.model.normalizeTags
-import kotlinx.serialization.json.Json
 import java.time.Instant
 
 /**
@@ -106,6 +104,7 @@ data class TransactionEntity(
      */
     @ColumnInfo(name = "deleted_at")
     val deletedAt: Long? = null,
+    /** Legacy column retained so existing databases can be opened without a schema change. */
     @ColumnInfo(name = "tags", defaultValue = "'[]'")
     val tags: String = "[]",
     @ColumnInfo(name = "return_of")
@@ -133,7 +132,6 @@ fun TransactionEntity.toDomain(categories: List<Category> = Category.entries): T
     createdAt = Instant.ofEpochMilli(createdAt),
     updatedAt = updatedAt?.let(Instant::ofEpochMilli),
     deletedAt = deletedAt?.let(Instant::ofEpochMilli),
-    tags = decodeTags(tags),
     returnOf = returnOf,
     returnKind = ReturnKind.fromId(returnKind),
 )
@@ -152,10 +150,6 @@ fun Transaction.toEntity(): TransactionEntity =
         createdAt = createdAt.toEpochMilli(),
         updatedAt = updatedAt?.toEpochMilli(),
         deletedAt = deletedAt?.toEpochMilli(),
-        tags = Json.encodeToString(normalizeTags(tags)),
         returnOf = returnOf,
         returnKind = returnKind?.id,
     )
-
-fun decodeTags(json: String): List<String> =
-    runCatching { normalizeTags(Json.decodeFromString<List<String>>(json)) }.getOrDefault(emptyList())

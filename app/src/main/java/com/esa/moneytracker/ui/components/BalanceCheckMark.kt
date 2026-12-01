@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import com.esa.moneytracker.data.model.BalanceCheck
 import com.esa.moneytracker.data.model.BalanceCheckItem
 import com.esa.moneytracker.ui.theme.MoneyTheme
-import com.esa.moneytracker.util.CurrencyFormatter
 import com.esa.moneytracker.util.IndonesianDates
 import java.time.ZoneId
 
@@ -217,7 +216,7 @@ private fun CheckedItemRow(item: BalanceCheckItem) {
                 text = if (item.matched) {
                     "Cocok"
                 } else {
-                    CurrencyFormatter.signedRupiah(item.difference)
+                    balanceText(item.difference, signed = true)
                 },
                 style = MaterialTheme.typography.labelLarge,
                 color = tint,
@@ -225,8 +224,8 @@ private fun CheckedItemRow(item: BalanceCheckItem) {
         }
         Spacer(Modifier.height(2.dp))
         Text(
-            text = "Aplikasi " + CurrencyFormatter.rupiah(item.appBalance) +
-                " • bank " + CurrencyFormatter.rupiah(item.realBalance),
+            text = "Aplikasi " + balanceText(item.appBalance) +
+                " • bank " + balanceText(item.realBalance),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -266,6 +265,7 @@ private fun DangerAction(label: String, onClick: () -> Unit) {
 }
 
 /** The one line the collapsed mark gets to say for itself. */
+@Composable
 private fun summaryOf(check: BalanceCheck): String {
     val counted = check.items.size
     if (counted == 0) return "Ditandai tanpa mencocokkan saldo apa pun"
@@ -274,10 +274,10 @@ private fun summaryOf(check: BalanceCheck): String {
     return when {
         off.isEmpty() -> counted.toString() + " kantong dicek, semuanya cocok"
         off.size == 1 ->
-            off[0].label + " selisih " + CurrencyFormatter.signedRupiah(off[0].difference)
+            off[0].label + " selisih " + balanceText(off[0].difference, signed = true)
         else ->
             off.size.toString() + " dari " + counted + " kantong selisih, total " +
-                CurrencyFormatter.signedRupiah(check.difference)
+                balanceText(check.difference, signed = true)
     }
 }
 

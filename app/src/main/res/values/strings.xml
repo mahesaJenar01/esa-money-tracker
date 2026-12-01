@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Esa\'s Money Tracker</string>
+    <string name="show_balances">Tampilkan saldo</string>
+    <string name="hide_balances">Sembunyikan saldo</string>
 </resources>

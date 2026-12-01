@@ -8,7 +8,6 @@ import com.esa.moneytracker.data.model.Pocket
 import com.esa.moneytracker.data.model.Transaction
 import com.esa.moneytracker.data.model.TransactionType
 import com.esa.moneytracker.data.model.ReturnKind
-import com.esa.moneytracker.data.model.parseTags
 import java.time.LocalDateTime
 
 data class EditUiState(
@@ -27,8 +26,6 @@ data class EditUiState(
     /** Raw digits only — formatting to rupiah happens at the edges. */
     val amountDigits: String = "",
     val description: String = "",
-    val tagsText: String = "",
-    val knownTags: List<String> = emptyList(),
     val categoryOptions: List<Category> = Category.entries,
     val returnKind: ReturnKind? = null,
     val relatedReturns: List<Transaction> = emptyList(),
@@ -99,7 +96,6 @@ data class EditUiState(
             val source = original ?: return false
             return type != source.type ||
                 category?.id != source.categoryId ||
-                parseTags(tagsText) != source.tags ||
                 returnKind != source.returnKind ||
                 pocket != source.pocket ||
                 bankId.takeIf { pocket == Pocket.ONLINE } != source.bankId ||

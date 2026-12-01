@@ -50,7 +50,7 @@ import com.esa.moneytracker.ui.components.RupiahVisualTransformation
 import com.esa.moneytracker.ui.components.SoftCard
 import com.esa.moneytracker.ui.components.SubmitButton
 import com.esa.moneytracker.ui.theme.MoneyTheme
-import com.esa.moneytracker.util.CurrencyFormatter
+import com.esa.moneytracker.ui.components.balanceText
 import com.esa.moneytracker.util.IndonesianDates
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -272,7 +272,7 @@ private fun CheckRowCard(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Menurut aplikasi " + CurrencyFormatter.rupiah(row.appBalance),
+                    text = "Menurut aplikasi " + balanceText(row.appBalance),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -321,7 +321,7 @@ private fun CheckRowCard(
                     text = if (row.matched) {
                         "Tidak ada beda"
                     } else {
-                        CurrencyFormatter.signedRupiah(row.difference)
+                        balanceText(row.difference, signed = true)
                     },
                     style = MaterialTheme.typography.titleSmall,
                     color = tint,
@@ -395,7 +395,7 @@ private fun SummaryCard(state: BalanceCheckUiState) {
         if (state.gaps.isNotEmpty()) {
             Spacer(Modifier.width(10.dp))
             Text(
-                text = CurrencyFormatter.signedRupiah(state.totalDifference),
+                text = balanceText(state.totalDifference, signed = true),
                 style = MaterialTheme.typography.titleMedium,
                 color = if (state.totalDifference >= 0) colors.income else colors.expense,
             )
